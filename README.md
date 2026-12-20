@@ -14,6 +14,16 @@ Open http://localhost:8000 and click **Run demo studies**. Expected: 9 Verified,
 1 Mismatch (a knee whose header says CHEST is held instead of routed). The **Model report** tab shows the
 test-set results. Stop with Ctrl+C. Retraining needs the dataset (see DATASETS.md) and the steps below.
 
+## Free hosting (Render, 512 MB)
+
+The web app can run without PyTorch: `models/*.onnx` hold the same two models for onnxruntime
+(made with `python scripts/export_onnx.py` after training). Predictions and Grad-CAM heatmaps are the same
+as the PyTorch version (largest probability difference 1e-6 on the 11 demo studies), and memory use drops from
+about 1 GB to about 200 MB, so it fits Render's free tier.
+On Render: **New + > Blueprint** and pick this repo (uses `render.yaml`), or create a Web Service with
+build command `pip install -r requirements-render.txt` and start command
+`uvicorn api.main:app --host 0.0.0.0 --port $PORT`. The root `Dockerfile` is the same small setup for Docker hosts.
+
 ## Results (X-ray, 228 test images from 107 unseen patients)
 
 | Metric | Value |

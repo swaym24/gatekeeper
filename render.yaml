@@ -1,0 +1,14 @@
+# Render Blueprint: New + > Blueprint > pick this repo. Free plan, no card needed.
+services:
+  - type: web
+    name: dicom-gatekeeper
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: PUBLIC_DEMO
+        value: "1"

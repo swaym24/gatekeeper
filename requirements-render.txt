@@ -1,0 +1,12 @@
+# Small runtime for free hosting (Render free = 512 MB): no PyTorch, the models run on onnxruntime.
+# The .onnx files come from: python scripts/export_onnx.py  (run once, locally, after training)
+onnxruntime>=1.18
+pydicom>=2.4
+pylibjpeg>=2.0
+pylibjpeg-libjpeg>=2.1
+pylibjpeg-openjpeg>=2.3
+numpy>=1.26
+Pillow>=10.1
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
