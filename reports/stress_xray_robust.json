@@ -1,0 +1,92 @@
+[
+  {
+    "test": "Original",
+    "imitates": "the test images as they are",
+    "accuracy": 0.9429824561403509,
+    "macro_f1": 0.9184408132904535,
+    "mean_confidence": 0.8623577356338501,
+    "sent_to_review_at_70": 0.10526315789473684,
+    "drop": 0.0
+  },
+  {
+    "test": "Darker exposure",
+    "imitates": "under-exposed scanner setting",
+    "accuracy": 0.9342105263157895,
+    "macro_f1": 0.8959210962978533,
+    "mean_confidence": 0.8458929061889648,
+    "sent_to_review_at_70": 0.15350877192982457,
+    "drop": 0.022519716992600136
+  },
+  {
+    "test": "Brighter exposure",
+    "imitates": "over-exposed scanner setting",
+    "accuracy": 0.9385964912280702,
+    "macro_f1": 0.9279591006422709,
+    "mean_confidence": 0.82916259765625,
+    "sent_to_review_at_70": 0.20175438596491227,
+    "drop": -0.009518287351817478
+  },
+  {
+    "test": "Low contrast",
+    "imitates": "older detector / different windowing",
+    "accuracy": 0.9429824561403509,
+    "macro_f1": 0.9383624866626525,
+    "mean_confidence": 0.8487079739570618,
+    "sent_to_review_at_70": 0.15350877192982457,
+    "drop": -0.019921673372199078
+  },
+  {
+    "test": "Sensor noise",
+    "imitates": "noisy or low-dose acquisition",
+    "accuracy": 0.9649122807017544,
+    "macro_f1": 0.9448063480037427,
+    "mean_confidence": 0.8495760560035706,
+    "sent_to_review_at_70": 0.11842105263157894,
+    "drop": -0.026365534713289285
+  },
+  {
+    "test": "Blur",
+    "imitates": "motion or lower-quality optics",
+    "accuracy": 0.9429824561403509,
+    "macro_f1": 0.8977194417558371,
+    "mean_confidence": 0.846825897693634,
+    "sent_to_review_at_70": 0.14912280701754385,
+    "drop": 0.020721371534616395
+  },
+  {
+    "test": "Low resolution",
+    "imitates": "image downsized to 96 px by a viewer or PACS",
+    "accuracy": 0.956140350877193,
+    "macro_f1": 0.9476808643488385,
+    "mean_confidence": 0.8500033617019653,
+    "sent_to_review_at_70": 0.14912280701754385,
+    "drop": -0.029240051058385008
+  },
+  {
+    "test": "JPEG compression",
+    "imitates": "heavily compressed export",
+    "accuracy": 0.9649122807017544,
+    "macro_f1": 0.9526513058497231,
+    "mean_confidence": 0.8357032537460327,
+    "sent_to_review_at_70": 0.14912280701754385,
+    "drop": -0.03421049255926967
+  },
+  {
+    "test": "Rotated 10\u00b0",
+    "imitates": "patient positioned at an angle",
+    "accuracy": 0.956140350877193,
+    "macro_f1": 0.93686354125814,
+    "mean_confidence": 0.8716087937355042,
+    "sent_to_review_at_70": 0.11842105263157894,
+    "drop": -0.018422727967686514
+  },
+  {
+    "test": "Zoomed in 85%",
+    "imitates": "tighter collimation / cropping",
+    "accuracy": 0.9473684210526315,
+    "macro_f1": 0.9534132037540952,
+    "mean_confidence": 0.8691094517707825,
+    "sent_to_review_at_70": 0.11403508771929824,
+    "drop": -0.034972390463641756
+  }
+]

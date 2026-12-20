@@ -1,0 +1,11 @@
+.venv/
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+__pycache__/
+.pytest_cache/
+logs/*.jsonl
+.DS_Store
+space/
+archive (1)/
+reports_single_model/

@@ -1,0 +1,25 @@
+# Start:            docker compose up --build        then open http://localhost:8000
+# With a PACS too:  docker compose --profile pacs up --build   (Orthanc on http://localhost:8042)
+services:
+  gatekeeper:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: dicom-gatekeeper
+    ports:
+      - "8000:8000"
+    environment:
+      ABSTAIN_THRESHOLD: "0.70"
+      ORTHANC_URL: "http://orthanc:8042"
+    volumes:
+      - ./logs:/app/logs
+
+  orthanc:
+    profiles: ["pacs"]
+    image: orthancteam/orthanc:latest
+    ports:
+      - "8042:8042"
+    environment:
+      ORTHANC__AUTHENTICATION_ENABLED: "false"
+      ORTHANC__REMOTE_ACCESS_ALLOWED: "true"
+      ORTHANC__NAME: "Gatekeeper demo PACS"

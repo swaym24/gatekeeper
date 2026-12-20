@@ -1,0 +1,44 @@
+{
+  "seed": 42,
+  "counts": {
+    "train": {
+      "Chest": 512,
+      "Foot": 78,
+      "Hand": 78,
+      "Knee": 74,
+      "Other": 186,
+      "Pelvis": 61,
+      "Shoulder": 36,
+      "Skull": 23,
+      "Spine": 92
+    },
+    "val": {
+      "Chest": 102,
+      "Foot": 15,
+      "Hand": 16,
+      "Knee": 14,
+      "Other": 38,
+      "Pelvis": 12,
+      "Shoulder": 7,
+      "Skull": 5,
+      "Spine": 19
+    },
+    "test": {
+      "Chest": 103,
+      "Foot": 16,
+      "Hand": 15,
+      "Knee": 14,
+      "Other": 37,
+      "Pelvis": 13,
+      "Shoulder": 6,
+      "Skull": 5,
+      "Spine": 19
+    }
+  },
+  "groups": {
+    "test": 107,
+    "train": 528,
+    "val": 107
+  },
+  "rows": 1596
+}

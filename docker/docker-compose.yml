@@ -1,0 +1,32 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    image: gatekeeper-api
+    ports: ["8000:8000"]
+    volumes:
+      - ../models:/app/models:ro
+      - ../reports:/app/reports:ro
+      - ../samples:/app/samples:ro
+    environment:
+      - ABSTAIN_THRESHOLD=0.70
+  ui:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ../ui:/usr/share/nginx/html:ro
+    depends_on: [api]
+  orthanc:
+    image: jodogne/orthanc:1.12.4
+    ports: ["8042:8042", "4242:4242"]
+    environment:
+      - ORTHANC__AUTHENTICATION_ENABLED=false
+  train:
+    profiles: ["train"]
+    image: gatekeeper-api
+    command: python -m src.train --manifest data/processed/xray/manifest_split.csv --name xray
+    volumes:
+      - ../data:/app/data
+      - ../models:/app/models
+      - ../reports:/app/reports

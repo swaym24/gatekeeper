@@ -1,0 +1,68 @@
+{
+  "checked": 1606,
+  "removed": 10,
+  "removed_cross_patient": 3,
+  "hamming_threshold": 4,
+  "examples": [
+    {
+      "image": "data/processed/xray/images/8784f04d37c87653.png",
+      "duplicate_of": "data/processed/xray/images/d2e65b09704c44fd.png",
+      "hamming": 0,
+      "same_patient": true
+    },
+    {
+      "image": "data/processed/xray/images/5d94f4d7a4940934.png",
+      "duplicate_of": "data/processed/xray/images/d2e65b09704c44fd.png",
+      "hamming": 0,
+      "same_patient": true
+    },
+    {
+      "image": "data/processed/xray/images/4064c804a1f499dd.png",
+      "duplicate_of": "data/processed/xray/images/39a08e79670e7429.png",
+      "hamming": 4,
+      "same_patient": false
+    },
+    {
+      "image": "data/processed/xray/images/59717da2fea5bfea.png",
+      "duplicate_of": "data/processed/xray/images/1e283524676d407e.png",
+      "hamming": 4,
+      "same_patient": false
+    },
+    {
+      "image": "data/processed/xray/images/40e39a95ccb3c34b.png",
+      "duplicate_of": "data/processed/xray/images/1403ee9e009f8870.png",
+      "hamming": 0,
+      "same_patient": true
+    },
+    {
+      "image": "data/processed/xray/images/48daf97598f7b935.png",
+      "duplicate_of": "data/processed/xray/images/b27fc2de616d7ea7.png",
+      "hamming": 0,
+      "same_patient": true
+    },
+    {
+      "image": "data/processed/xray/images/b2569147bf22a0ca.png",
+      "duplicate_of": "data/processed/xray/images/40bee3876c1d06c2.png",
+      "hamming": 0,
+      "same_patient": true
+    },
+    {
+      "image": "data/processed/xray/images/3980cbfc2f217d7f.png",
+      "duplicate_of": "data/processed/xray/images/9411ec9269337d07.png",
+      "hamming": 0,
+      "same_patient": true
+    },
+    {
+      "image": "data/processed/xray/images/6911a339dd16b4dc.png",
+      "duplicate_of": "data/processed/xray/images/9f6d96206b2d7f74.png",
+      "hamming": 0,
+      "same_patient": false
+    },
+    {
+      "image": "data/processed/xray/images/222919a88ffe6202.png",
+      "duplicate_of": "data/processed/xray/images/0be9f3b7c097dea0.png",
+      "hamming": 0,
+      "same_patient": true
+    }
+  ]
+}

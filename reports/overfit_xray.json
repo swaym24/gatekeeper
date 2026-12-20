@@ -1,0 +1,27 @@
+{
+  "scores": {
+    "train": {
+      "n": 1140,
+      "accuracy": 0.9859649122807017,
+      "macro_f1": 0.9835336644965198,
+      "mean_confidence": 0.8921021819114685
+    },
+    "val": {
+      "n": 228,
+      "accuracy": 0.9429824561403509,
+      "macro_f1": 0.9269920094828142,
+      "mean_confidence": 0.8523108959197998
+    },
+    "test": {
+      "n": 228,
+      "accuracy": 0.9649122807017544,
+      "macro_f1": 0.971364768707764,
+      "mean_confidence": 0.8597959280014038
+    }
+  },
+  "train_minus_test_macro_f1": 0.012168895788755796,
+  "verdict": "small gap: the model generalises to new patients",
+  "gradcam_border_share_mean": 0.3155325651168823,
+  "border_area_share": 0.4224,
+  "n_gradcam": 228
+}

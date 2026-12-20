@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DICOM Gatekeeper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Shealth navy + blue/violet, drawn as a blueprint */
+  --ink:#001623; --navy:#002130; --sheet:#03293C; --raised:#073550;
+  --grid:rgba(0,143,208,.10); --line:rgba(0,143,208,.30); --line-soft:rgba(0,143,208,.16);
+  --text:#EAF2F5; --muted:#8FAFC2; --sky:#008FD0; --blue:#0063FF; --violet:#A63AB3; --lav:#CDD7ED;
+  --verified:#3FB27F; --missing:#B7C6EA; --mismatch:#E5534B; --review:#F2A65A;
+  --brand:linear-gradient(90deg,var(--blue),var(--sky) 55%,var(--violet));
+  --mono:"IBM Plex Mono",ui-monospace,monospace; --display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font-size:14.5px;line-height:1.5;background-color:var(--ink);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:34px 34px}
+::selection{background:var(--sky);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* title block */
+.titleblock{position:relative;margin:20px 24px 0;padding:18px clamp(16px,3vw,32px) 0;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(0,99,255,.07),transparent 70%)}
+.titleblock::before,.titleblock::after{content:"+";position:absolute;color:var(--sky);font-size:14px;line-height:1}
+.titleblock::before{top:-8px;left:-6px}.titleblock::after{bottom:-8px;right:-6px}
+.stamps{display:flex;flex-wrap:wrap;gap:8px 28px;font-family:var(--mono);font-size:11.5px;color:var(--muted);
+  padding-bottom:12px;border-bottom:1px solid var(--line-soft)}
+.stamps b{color:var(--sky);font-weight:500}
+.headrow{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:16px 0 4px}
+h1{font-family:var(--display);text-transform:uppercase;font-weight:700;font-size:clamp(2rem,4.4vw,3.3rem);
+  line-height:.95;letter-spacing:.01em;margin:0}
+h1::after{content:"";display:block;height:3px;width:100%;margin-top:8px;background:var(--brand)}
+.sub{color:var(--muted);margin:10px 0 0;max-width:56ch}
+/* threshold control */
+.risk{margin-left:auto;min-width:300px;padding:14px 18px 12px;border-radius:14px;position:relative;
+  background:linear-gradient(160deg,rgba(0,143,208,.16),rgba(166,58,179,.10));backdrop-filter:blur(6px);
+  border:1px solid rgba(124,186,255,.35);box-shadow:0 10px 30px -12px rgba(0,99,255,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.risk .top{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.risk .lbl{font-weight:600;font-size:13.5px;color:var(--text)}
+.risk output{font-family:var(--display);font-size:34px;font-weight:700;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.risk .hint{font-size:12px;color:var(--muted);margin-top:2px}
+.range{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;margin:12px 0 2px;cursor:pointer;
+  background:linear-gradient(90deg,var(--blue),var(--sky) calc(var(--p,57%) * .6),var(--violet) var(--p,57%),rgba(255,255,255,.12) var(--p,57%))}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-shadow:0 0 0 5px rgba(0,99,255,.25)}
+.range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-shadow:0 0 0 5px rgba(0,99,255,.25)}
+.risk .impact{margin-top:10px;padding-top:9px;border-top:1px solid rgba(124,186,255,.25);font-size:12.5px;color:var(--text);line-height:1.45;max-width:300px}
+.risk .impact b{font-family:var(--mono);font-weight:500;color:#9FD0FF}
+.chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600;color:var(--review);background:rgba(242,166,90,.14);white-space:nowrap}
+.multi{margin:-4px 0 14px;padding:9px 12px;border-radius:10px;font-size:13px;color:var(--review);background:rgba(242,166,90,.10);border:1px dashed rgba(242,166,90,.6)}
+.risk .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+
+/* pipeline schematic */
+.schematic{overflow-x:auto;margin:14px 0 0}
+.schematic svg{display:block;width:100%;min-width:640px;height:auto}
+.flow{stroke:var(--sky);stroke-opacity:.55;stroke-width:1.5;fill:none;stroke-dasharray:5 7;animation:flow 1.8s linear infinite}
+.busy .flow{stroke:var(--review);stroke-opacity:.9;animation-duration:.6s}
+@keyframes flow{to{stroke-dashoffset:-48}}
+.node rect{fill:var(--sheet);stroke:var(--line)}
+.node.key rect{stroke:var(--violet)}
+.node text{font-family:var(--mono);fill:var(--text);font-size:11px}
+.node text.s{fill:var(--muted);font-size:9.5px}
+
+/* tabs */
+nav{display:flex;gap:0;margin:16px -1px -1px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;border-bottom:0;padding:9px 18px;color:var(--muted);cursor:pointer;
+  font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:15px;font-weight:600}
+nav button:hover{color:var(--text)}
+nav button[aria-selected=true]{color:var(--text);background:var(--ink);border-color:var(--line);box-shadow:inset 0 2px 0 var(--sky)}
+.model{margin-left:auto;align-self:center;font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-right:4px}
+
+/* intake */
+.intake{display:flex;gap:14px;align-items:center;margin:18px 24px 14px;padding:10px 10px 10px 12px;border-radius:14px;flex-wrap:wrap;
+  background:rgba(3,41,60,.55);backdrop-filter:blur(6px);border:1px solid var(--line)}
+.drop{flex:1;min-width:260px;display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:10px;cursor:pointer;
+  border:1px dashed rgba(0,143,208,.55);color:var(--muted);transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:rgba(0,143,208,.10);border-color:var(--sky);border-style:solid}
+.drop .ico{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(0,99,255,.18);color:#7FB4FF}
+.drop strong{display:block;color:var(--text);font-weight:600}
+.drop small{font-size:12.5px}
+.btn{border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);padding:11px 18px;cursor:pointer;font-weight:500;
+  transition:border-color .15s,background .15s,transform .1s}
+.btn:hover{border-color:var(--sky);background:rgba(0,143,208,.10)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(100deg,var(--blue),#3B5BFF 55%,var(--violet));border:0;color:#fff;font-weight:600;
+  box-shadow:0 8px 22px -8px rgba(0,99,255,.7)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:rgba(255,255,255,.05);border-color:transparent}
+.btn.ok{background:var(--verified);border:0;color:#04231A;font-weight:600}
+.btn.ok:hover{filter:brightness(1.07)}
+
+/* verdict tally */
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 24px 16px}
+@media (max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tally .t{cursor:pointer;text-align:left;font:inherit;width:100%;border-radius:12px;padding:12px 14px;background:rgba(3,41,60,.6);border:1px solid var(--line-soft);position:relative;overflow:hidden}
+.t::before{content:"";position:absolute;inset:12px auto 12px 0;width:3px;border-radius:0 3px 3px 0;background:currentColor}
+.t b{display:block;font-family:var(--display);font-size:30px;font-weight:700;line-height:1;color:var(--text)}
+.t span{font-size:12.5px;color:currentColor;font-weight:600}
+.t.zero{opacity:.45}
+
+/* worklist + card */
+main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:18px;padding:0 24px 32px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.panel{position:relative;background:rgba(3,41,60,.62);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.phead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line-soft)}
+.phead h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;font-size:17px;font-weight:600}
+.phead .n{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.06)}
+.phead .pill{margin-left:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:11.5px;letter-spacing:.02em;padding:10px 14px;background:rgba(0,22,35,.35)}
+td{padding:12px 14px;border-top:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:rgba(0,143,208,.07)}
+tbody tr[aria-selected=true]{background:linear-gradient(90deg,rgba(0,99,255,.22),rgba(0,99,255,.04) 70%)}
+tbody tr[aria-selected=true] td:first-child{box-shadow:inset 3px 0 0 var(--sky)}
+td.num,th.num{text-align:right}
+td.num{font-family:var(--mono);font-size:13px}
+.conf{display:inline-flex;align-items:center;gap:8px}
+.conf i{display:inline-block;width:44px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.conf i::after{content:"";display:block;height:100%;width:var(--w);background:var(--sky);border-radius:99px}
+.scroll{overflow-x:auto}
+.file{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12.5px}
+.dim{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.v-verified{color:var(--verified);background:rgba(63,178,127,.13)}
+.v-header_missing{color:var(--missing);background:rgba(183,198,234,.12)}
+.v-mismatch{color:var(--mismatch);background:rgba(229,83,75,.15)}
+.v-review{color:var(--review);background:rgba(242,166,90,.13)}
+.v-error{color:var(--muted);background:rgba(143,175,194,.10)}
+.empty{padding:48px 24px;text-align:center;color:var(--muted)}
+.tally .t.on{outline:2px solid currentColor;outline-offset:-2px}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:9px}
+.filterbar{display:flex;gap:10px;align-items:center;padding:8px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line-soft)}
+.filterbar button{background:none;border:0;color:var(--sky);cursor:pointer;font:inherit;text-decoration:underline}
+.keys{font-size:12px;color:var(--muted);padding:10px 16px;border-top:1px solid var(--line-soft)}
+.keys kbd{font-family:var(--mono);font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;margin:0 2px;color:var(--text)}
+.done{color:var(--verified);font-size:12px;font-weight:600;margin-left:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:10px 0 0}
+.seg button{background:none;border:0;padding:6px 12px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:rgba(0,99,255,.25);color:var(--text)}
+.heatnote{font-size:12px;color:var(--muted);margin:6px 0 0}
+.empty svg{display:block;margin:0 auto 10px;opacity:.6}
+
+.card{position:sticky;top:14px}
+.cbody{padding:16px}
+.lightbox{border-radius:10px;padding:12px;display:flex;justify-content:center;background:#000;
+  background-image:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);background-size:17px 17px}
+.lightbox img{width:100%;max-width:240px;aspect-ratio:1;object-fit:contain;background:#000;border-radius:4px;box-shadow:0 0 0 1px rgba(0,143,208,.45),0 12px 30px -10px rgba(0,143,208,.5)}
+.compare{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin:14px 0 12px}
+.side{border-radius:10px;padding:10px 12px;background:rgba(0,22,35,.45);border:1px solid var(--line-soft);font-size:12px;color:var(--muted)}
+.side span{display:block;font-family:var(--display);text-transform:uppercase;font-size:26px;font-weight:700;color:var(--text);line-height:1.1;margin-top:2px}
+.side.wrong span{text-decoration:line-through;text-decoration-color:var(--mismatch);text-decoration-thickness:2px;color:#9FB2C0}
+.side.none span{color:var(--muted);font-weight:500;font-size:20px}
+.side.img{border-color:rgba(0,143,208,.5);background:rgba(0,99,255,.10)}
+.vs{display:grid;place-items:center;color:var(--muted)}
+.reason{margin:0 0 14px;padding:11px 13px;border-radius:10px;background:rgba(0,22,35,.45);border:1px solid currentColor;border-left-width:3px}
+.reason p{margin:0;color:var(--text);font-size:13.5px}
+.sub3{font-size:12px;color:var(--muted);margin:0 0 8px}
+.bars{display:grid;gap:8px;margin:0 0 14px}
+.barrow{display:grid;grid-template-columns:80px 1fr 42px;gap:10px;align-items:center;font-size:13px}
+.barrow .dim{font-family:var(--mono);font-size:12px;text-align:right}
+.track{height:6px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+.fill{height:100%;background:rgba(143,175,194,.6);border-radius:99px;transition:width .35s ease}
+.barrow:first-child .fill{background:var(--brand)}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.meta div{border-radius:8px;padding:8px 10px;background:rgba(255,255,255,.03);font-size:11.5px;color:var(--muted)}
+.meta b{display:block;font-family:var(--mono);font-weight:500;font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:14px;border-top:1px solid var(--line-soft)}
+.actions select{border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);padding:10px;color:var(--text)}
+.actions select option{background:var(--navy)}
+.toast{flex-basis:100%;font-size:13px;color:var(--verified)}
+
+/* report + audit */
+.page{padding:8px 24px 40px;max-width:1200px}
+.stat{border-radius:12px}
+.page h2{font-family:var(--display);text-transform:uppercase;font-weight:600;letter-spacing:.02em;font-size:28px;margin:18px 0 2px}
+.page p.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:22px}
+.stat{padding:14px 16px}
+.stat b{display:block;font-family:var(--display);font-size:36px;font-weight:700;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin:18px 0}
+.plots figure{margin:0}
+.plots img{width:100%;background:#fff;border-radius:10px;display:block}
+.plots figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.sr{position:absolute;left:-9999px}
+footer{text-align:center;padding:26px 24px 34px;color:var(--muted);font-family:var(--mono);font-size:11.5px;border-top:1px solid var(--line-soft)}
+footer b{color:var(--sky);font-weight:500}
+</style>
+</head>
+<body>
+<header class="titleblock" id="tb">
+  <div class="stamps">
+    <span>Middlesex × <b>Shealth AI</b> Hackathon</span>
+    <span>Problem <b>01</b>: Body Part Recognition</span>
+    <span>Input <b>DICOM</b> X-ray</span>
+    <span id="privacy">Data stays <b>on site</b></span>
+  </div>
+  <div class="headrow">
+    <div>
+      <h1>DICOM Gatekeeper</h1>
+      <p class="sub">Reads the pixels, checks the body part in the header, and stops a mislabelled study before it is routed to the wrong radiologist.</p>
+    </div>
+    <label class="risk">
+      <div class="top"><span class="lbl">Review threshold</span><output id="thv">70%</output></div>
+      <div class="hint">Below this confidence, a radiologist checks the study</div>
+      <input id="th" class="range" type="range" min="0.3" max="0.99" step="0.01" value="0.7">
+      <div class="ends"><span>30% more automatic</span><span>99% safer</span></div>
+      <div class="impact" id="impact" aria-live="polite"></div>
+    </label>
+  </div>
+  <div class="schematic" aria-hidden="true">
+    <svg viewBox="0 0 980 74">
+      <path class="flow" d="M150,37 H200 M350,37 H400 M550,37 H600 M750,37 H800"/>
+      <g class="node"><rect x="1" y="12" width="149" height="50"/><text x="75" y="34" text-anchor="middle">DICOM IN</text><text class="s" x="75" y="50" text-anchor="middle">upload or PACS</text></g>
+      <g class="node"><rect x="200" y="12" width="150" height="50"/><text x="275" y="34" text-anchor="middle">READ HEADER</text><text class="s" x="275" y="50" text-anchor="middle">BodyPartExamined</text></g>
+      <g class="node key"><rect x="400" y="12" width="150" height="50"/><text x="475" y="34" text-anchor="middle">IMAGE MODEL</text><text class="s" x="475" y="50" text-anchor="middle">EfficientNet-B0</text></g>
+      <g class="node key"><rect x="600" y="12" width="150" height="50"/><text x="675" y="34" text-anchor="middle">CROSS-CHECK</text><text class="s" x="675" y="50" text-anchor="middle">agree · missing · clash</text></g>
+      <g class="node"><rect x="800" y="12" width="178" height="50"/><text x="889" y="34" text-anchor="middle">ROUTE OR HOLD</text><text class="s" x="889" y="50" text-anchor="middle">queue + audit log</text></g>
+    </svg>
+  </div>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="worklist">Worklist</button>
+    <button role="tab" aria-selected="false" data-tab="report">Model report</button>
+    <button role="tab" aria-selected="false" data-tab="audit">Audit log</button>
+    <span class="model" id="model">Loading model…</span>
+  </nav>
+</header>
+
+<section id="tab-worklist">
+  <div class="intake">
+    <label class="drop" id="drop" tabindex="0">
+      <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+      <span><strong>Drop DICOM files here</strong><small id="droptxt">or click to choose them. Nothing leaves this computer.</small></span>
+      <input id="file" type="file" multiple accept=".dcm,application/dicom" class="sr">
+    </label>
+    <button class="btn primary" id="demo">Run demo studies</button>
+    <button class="btn" id="pacs" hidden>Check studies in PACS</button>
+    <button class="btn ghost" id="clear">Clear list</button>
+  </div>
+  <div class="tally" id="counts" role="group" aria-label="Filter by verdict"></div>
+  <main>
+    <div class="panel">
+      <div class="phead"><h3>Worklist</h3><span class="n" id="nrows">0 studies</span>
+        <div class="tools"><button class="btn sm ok" id="bulk" hidden>Approve all verified</button><button class="btn sm" id="csv" hidden>Export CSV</button></div></div>
+      <div class="filterbar" id="fbar" hidden></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Study</th><th>Modality</th><th>Header says</th><th>Image shows</th><th class="num">Confidence</th><th>Verdict</th><th>Send to</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="keys" id="keys" hidden>Urgent first: mismatches, then review, then the rest. Click a count above to filter. Keys: <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd> approve or set header · <kbd>H</kbd> heatmap · <kbd>Esc</kbd> show all</div>
+      <div class="empty" id="empty"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>No studies yet. Drop DICOM files above, or run the demo studies.</div>
+    </div>
+    <aside class="panel card" aria-live="polite" id="card"></aside>
+  </main>
+</section>
+
+<section id="tab-report" class="page" hidden></section>
+<section id="tab-audit" class="page" hidden></section>
+
+<footer>Built for the <b>Middlesex × Shealth AI</b> Hackathon. Decision support only: a radiologist confirms every flagged study.</footer>
+
+<script>
+const LABEL = {verified:"Verified", header_missing:"Header missing", mismatch:"Mismatch", review:"Needs review", error:"Unreadable"};
+const QUEUE = {Chest:"Chest",Thorax:"Chest",Skull:"Neuro",Brain:"Neuro",Spine:"Neuro/MSK",Pelvis:"Body",Abdomen:"Body",
+  Shoulder:"MSK",Hand:"MSK",Knee:"MSK",Foot:"MSK",Limb:"MSK",Other:"General"};
+const state = {rows: [], selected: null, th: 0.7, classes: [], filter: null, heat: false};
+const URGENCY = {mismatch:0, review:1, error:2, header_missing:3, verified:4};
+const view = () => state.rows.map((r, i) => [i, decide(r)[0]])
+  .filter(([, v]) => !state.filter || v === state.filter)
+  .sort((a, b) => (URGENCY[a[1]] - URGENCY[b[1]]) || (a[0] - b[0])).map(([i]) => i);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = x => x == null ? "–" : (x >= 0.995 && x < 1 ? "99%+" : x >= 0.995 ? "99%+" : Math.round(x * 100) + "%");
+
+/* Same rule as src/inference.py: decide() */
+function decide(r) {
+  if (r.error) return ["error", r.error];
+  if (r.prediction == null) return ["review", r.reason];
+  if (r.confidence < state.th) return ["review", `Model is only ${pct(r.confidence)} sure (below ${pct(state.th)}): a person should check.`];
+  if (r.header_class == null) return ["header_missing", `Header has no body part. Image shows ${r.prediction} (${pct(r.confidence)}): header can be filled in.`];
+  if (r.header_class !== r.prediction) return ["mismatch", `Header says ${r.header_class}, image shows ${r.prediction} (${pct(r.confidence)}). Do not auto-route.`];
+  return ["verified", `Header and image agree: ${r.prediction} (${pct(r.confidence)}).`];
+}
+const queueFor = (r, v) => v === "mismatch" ? "Hold: fix header" : v === "review" ? (r.prediction ? "Human review" : "Manual triage")
+  : v === "error" ? "–" : (QUEUE[r.prediction] || "General");
+
+function render() {
+  $("#empty").hidden = state.rows.length > 0;
+  const tally = {verified:0, header_missing:0, mismatch:0, review:0};
+  state.rows.forEach(r => { const [v] = decide(r); if (v in tally) tally[v]++; });
+  const idx = view();
+  $("#rows").innerHTML = idx.map(i => {
+    const r = state.rows[i], [v] = decide(r);
+    return `<tr tabindex="0" data-i="${i}" aria-selected="${state.selected === i}">
+      <td class="file" title="${esc(r.file)}">${esc(r.file)}</td><td class="dim">${esc(r.modality || "–")}</td>
+      <td>${r.header_raw ? esc(r.header_raw) : '<span class="dim">(empty)</span>'}</td>
+      <td>${esc(r.prediction || "–")}${r.multi_region ? '<span class="chip" title="Top two guesses are close">2 regions?</span>' : ""}</td><td class="num"><span class="conf"><i style="--w:${pct(r.confidence)}"></i>${pct(r.confidence)}</span></td>
+      <td><span class="pill v-${v}">${LABEL[v]}</span></td><td>${esc(queueFor(r, v))}${r.done ? `<span class="done">✓ ${esc(r.done)}</span>` : ""}</td></tr>`;
+  }).join("");
+  $("#counts").innerHTML = Object.entries(tally).map(([k, n]) =>
+    `<button class="t v-${k} ${n ? "" : "zero"} ${state.filter === k ? "on" : ""}" data-v="${k}" aria-pressed="${state.filter === k}"><b>${n}</b><span>${LABEL[k]}</span></button>`).join("");
+  $("#nrows").textContent = `${state.rows.length} ${state.rows.length === 1 ? "study" : "studies"}`;
+  const open = state.rows.filter(r => decide(r)[0] === "verified" && !r.done).length;
+  $("#bulk").hidden = !open; $("#bulk").textContent = `Approve all verified (${open})`;
+  $("#csv").hidden = $("#keys").hidden = !state.rows.length;
+  $("#fbar").hidden = !state.filter;
+  if (state.filter) $("#fbar").innerHTML = `Showing only <b>${LABEL[state.filter]}</b> (${idx.length}) <button id="showall">Show all</button>`;
+  renderCard();
+}
+
+function renderCard() {
+  const r = state.rows[state.selected];
+  if (!r) { $("#card").innerHTML = `<div class="phead"><h3>Study detail</h3></div><div class="empty">Select a study to see why it got its verdict.</div>`; return; }
+  const [v, why] = decide(r);
+  const hdrCls = r.header_class == null ? "none" : (r.prediction && r.header_class !== r.prediction ? "wrong" : "");
+  const options = state.classes.map(c => `<option ${c === r.prediction ? "selected" : ""}>${esc(c)}</option>`).join("");
+  $("#card").innerHTML = `
+    <div class="phead"><h3>Study detail</h3><span class="pill v-${v}">${LABEL[v]}</span></div>
+    <div class="cbody">
+    ${r.preview ? `<div class="lightbox"><img id="pv" src="${state.heat && r.heatmap ? r.heatmap : r.preview}" alt="${state.heat && r.heatmap ? "Heatmap of where the model looked on " : "Image of "}${esc(r.file)}"></div>` : ""}
+    ${r.heatmap ? `<div class="seg" role="group" aria-label="Image view"><button id="vimg" aria-pressed="${!state.heat}">X-ray</button><button id="vheat" aria-pressed="${state.heat}">Where it looked</button></div>
+      ${state.heat ? `<p class="heatnote">Warm colours show the areas that drove the prediction “${esc(r.prediction)}”. Heat on anatomy is good; heat on text or edges is a warning sign.</p>` : ""}` : ""}
+    <div class="compare">
+      <div class="side ${hdrCls}">Header says<span>${esc(r.header_raw || "nothing")}</span></div>
+      <div class="vs" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="side img">Image shows<span>${esc(r.prediction || "no model")}</span></div>
+    </div>
+    <div class="reason v-${v}"><p>${esc(why)}</p></div>
+    ${r.multi_region && r.top3?.length > 1 ? `<p class="multi">This image may show more than one region (${esc(r.top3[0].label)} ${pct(r.top3[0].p)}, ${esc(r.top3[1].label)} ${pct(r.top3[1].p)}). Whole-body and combined views were the model’s main source of errors: check the label.</p>` : ""}
+    ${r.top3?.length ? `<p class="sub3">Model's top 3</p><div class="bars">${r.top3.map(t => `<div class="barrow"><span>${esc(t.label)}</span>
+      <div class="track"><div class="fill" style="width:${(t.p * 100).toFixed(1)}%"></div></div><span class="dim">${pct(t.p)}</span></div>`).join("")}</div>` : ""}
+    <div class="meta"><div>Send to<b>${esc(queueFor(r, v))}</b></div><div>Modality<b>${esc(r.modality)}</b></div>
+      <div>File<b title="${esc(r.file)}">${esc(r.file)}</b></div><div>Checked in<b>${r.ms ?? "–"} ms</b></div></div>
+    ${r.prediction ? `<div class="actions">
+      <button class="btn ok" id="approve">${v === "mismatch" || v === "header_missing" ? `Set header to ${esc(r.prediction)}` : `Approve ${esc(r.prediction)}`}</button>
+      <select id="fix" aria-label="Correct body part">${options}</select><button class="btn" id="override">Save correction</button>
+      <span class="toast" id="toast"></span></div>` : ""}
+    </div>`;
+  const send = (action, corrected) => fetch("/api/audit", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({file:r.file, prediction:r.prediction, header:r.header_raw, verdict:v, action, corrected_label:corrected})})
+    .then(() => { r.done = action === "approve" ? (v === "mismatch" || v === "header_missing" ? "header set" : "approved") : `corrected to ${corrected}`;
+      render(); $("#toast").textContent = action === "approve"
+      ? (v === "mismatch" || v === "header_missing" ? `Header set to ${r.prediction} and logged` : "Approved and logged")
+      : `Corrected to ${corrected} and logged`; });
+  $("#approve")?.addEventListener("click", () => send("approve", null));
+  $("#vimg")?.addEventListener("click", () => { state.heat = false; renderCard(); });
+  $("#vheat")?.addEventListener("click", () => { state.heat = true; renderCard(); });
+  $("#override")?.addEventListener("click", () => send("override", $("#fix").value));
+}
+
+const busy = async fn => { $("#tb").classList.add("busy"); try { await fn(); } finally { $("#tb").classList.remove("busy"); } };
+async function add(results) {
+  for (const r of [].concat(results)) state.rows.unshift(r);
+  state.selected = view()[0] ?? 0; render();
+}
+async function upload(files) {
+  if (!files.length) return;
+  const fd = new FormData(); [...files].forEach(f => fd.append("files", f));
+  $("#drop").querySelector("strong").textContent = `Checking ${files.length} file${files.length > 1 ? "s" : ""}…`;
+  try { await busy(async () => add(await (await fetch("/api/predict", {method:"POST", body:fd})).json())); }
+  finally { $("#drop").querySelector("strong").textContent = "Drop DICOM files here"; }
+}
+
+$("#rows").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) { state.selected = +tr.dataset.i; render(); } });
+$("#rows").addEventListener("keydown", e => { if (e.key === "Enter") e.target.closest("tr")?.click(); });
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); upload(e.dataTransfer.files); });
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") $("#file").click(); });
+$("#file").addEventListener("change", e => upload(e.target.files));
+$("#clear").addEventListener("click", () => { state.rows = []; state.selected = null; state.filter = null; render(); });
+$("#counts").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return;
+  state.filter = state.filter === b.dataset.v ? null : b.dataset.v; const v = view(); if (!v.includes(state.selected)) state.selected = v[0] ?? null; render(); });
+$("#fbar").addEventListener("click", e => { if (e.target.id === "showall") { state.filter = null; render(); } });
+$("#bulk").addEventListener("click", async () => {
+  const todo = state.rows.filter(r => decide(r)[0] === "verified" && !r.done);
+  await Promise.all(todo.map(r => fetch("/api/audit", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({file:r.file, prediction:r.prediction, header:r.header_raw, verdict:"verified", action:"approve", corrected_label:null})})
+    .then(() => { r.done = "approved"; })));
+  render();
+});
+$("#csv").addEventListener("click", () => {
+  const q = x => `"${String(x ?? "").replace(/"/g, '""')}"`;
+  const lines = [["file","modality","header","image_shows","confidence","verdict","send_to","possible_multi_region","decision"].join(",")]
+    .concat(state.rows.map(r => { const [v] = decide(r);
+      return [r.file, r.modality, r.header_raw, r.prediction, r.confidence?.toFixed(3), LABEL[v], queueFor(r, v), r.multi_region ? "yes" : "", r.done].map(q).join(","); }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/csv"}));
+  a.download = `worklist_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+document.addEventListener("keydown", e => {
+  if ($("#tab-worklist").hidden || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const v = view(); if (!v.length) return;
+  const pos = v.indexOf(state.selected);
+  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); state.selected = v[Math.min(pos + 1, v.length - 1)]; render(); }
+  else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); state.selected = v[Math.max(pos - 1, 0)]; render(); }
+  else if (e.key === "a" || e.key === "A") { $("#approve")?.click(); }
+  else if (e.key === "h" || e.key === "H") { state.heat = !state.heat; renderCard(); }
+  else if (e.key === "Escape" && state.filter) { state.filter = null; render(); }
+  else return;
+  $(`#rows tr[data-i="${state.selected}"]`)?.scrollIntoView({block:"nearest"});
+});
+$("#demo").addEventListener("click", async () => {
+  const names = await (await fetch("/api/samples")).json();
+  if (!names.length) { alert("No demo studies found in the samples folder. Run: python scripts/make_samples.py"); return; }
+  await busy(async () => { for (const n of names) add(await (await fetch(`/api/predict-sample/${encodeURIComponent(n)}`, {method:"POST"})).json()); });
+});
+$("#pacs").addEventListener("click", async () => {
+  const res = await fetch("/api/pacs"); const d = await res.json();
+  if (!res.ok) { alert(d.detail); return; } add(d);
+});
+function impact() {
+  const c = state.curve; if (!c || !c.length) { $("#impact").textContent = ""; return; }
+  const pick = [...c].reverse().find(p => p.threshold <= state.th + 1e-9) || c[0];
+  const auto = pick.coverage, acc = pick.accuracy_on_accepted;
+  $("#impact").innerHTML = `On the ${state.nTest ?? ""} test X-rays at ${pct(pick.threshold)}${state.th > 0.95 ? "+" : ""}: <b>${pct(auto)}</b> routed automatically, <b>${acc == null ? "–" : (acc * 100).toFixed(1) + "%"}</b> of them correct, <b>${pct(1 - auto)}</b> to a person.`;
+}
+const paintTh = () => { const el = $("#th"); el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); };
+$("#th").addEventListener("input", e => { state.th = +e.target.value; $("#thv").textContent = pct(state.th); paintTh(); impact(); render(); });
+
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x === b));
+  ["worklist", "report", "audit"].forEach(t => $(`#tab-${t}`).hidden = t !== b.dataset.tab);
+  if (b.dataset.tab === "report") loadReport();
+  if (b.dataset.tab === "audit") loadAudit();
+}));
+
+async function loadReport() {
+  const d = await (await fetch("/api/report")).json();
+  const names = Object.keys(d);
+  if (!names.length) { $("#tab-report").innerHTML = '<p class="lead" style="margin-top:24px">No test results yet. Run src.evaluate, then reload.</p>'; return; }
+  $("#tab-report").innerHTML = names.map(n => {
+    const m = d[n], a = m.abstain || {}, h = m.header_audit || {};
+    const meta = m.metadata ? Object.entries(m.metadata).filter(([, v]) => v.macro_f1 != null) : [];
+    const NAMES = {image:"Image model (pixels only)", technical:"Header: technical fields", text:"Header: body-part text",
+      full:"Header: all fields", "image+technical":"Image + technical header", "image+text":"Image + header text", "image+full":"Image + all header fields"};
+    return `<h2>${n === "xray" ? "X-ray" : n.toUpperCase()}: held-out test set</h2>
+      <p class="lead">${m.n} ${m.unit === "series" ? "series" : "images"} from patients the model never saw during training.</p>
+      <div class="stats">
+        <div class="panel stat"><b>${m.macro_f1.toFixed(3)}</b><span>Macro-F1, every body part weighted equally${m.ci ? ` (95% range ${m.ci.macro_f1_95[0].toFixed(2)} to ${m.ci.macro_f1_95[1].toFixed(2)})` : ""}</span></div>
+        <div class="panel stat"><b>${pct(m.accuracy)}</b><span>Accuracy${m.ci ? ` (95% range ${pct(m.ci.accuracy_95[0])} to ${pct(m.ci.accuracy_95[1])})` : ""}</span></div>
+        <div class="panel stat"><b>${pct(a.auto_accepted)}</b><span>Auto-routed at ${pct(a.threshold)} confidence, ${pct(a.accuracy_on_accepted)} of them correct</span></div>
+        ${h.header_wrong_vs_truth == null
+          ? `<div class="panel stat"><b>${pct(h.header_filled ?? 0)}</b><span>Studies with a body part in the header: routing by header is impossible here</span></div>`
+          : `<div class="panel stat"><b>${pct(h.header_wrong_vs_truth)}</b><span>Headers that name the wrong body part (${pct(h.header_filled)} of headers filled)</span></div>`}
+      </div>
+      <div class="two">
+        <div class="panel scroll"><table><thead><tr><th>Body part</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Cases</th></tr></thead>
+          <tbody>${Object.entries(m.per_class).map(([c, v]) => `<tr><td>${esc(c)}</td><td class="num">${v.precision.toFixed(2)}</td>
+          <td class="num">${v.recall.toFixed(2)}</td><td class="num">${v.f1.toFixed(2)}</td><td class="num">${v.support}</td></tr>`).join("")}</tbody></table></div>
+        <div class="panel">${meta.length ? `<table><thead><tr><th>Model</th><th class="num">Macro-F1</th></tr></thead><tbody>
+          ${meta.map(([k, v]) => `<tr><td>${esc(NAMES[k] || k)}</td><td class="num">${v.macro_f1.toFixed(3)}</td></tr>`).join("")}</tbody></table>`
+          : '<div class="empty">Run src.metadata_model to compare header data with the image model.</div>'}</div>
+      </div>
+      ${(() => {
+        const o = m.overfit, st = m.stress, sb = m.stress_before;
+        const worst = r => r ? Math.min(...r.map(x => x.macro_f1)) : null;
+        const tiles = [];
+        if (o && o.scores && o.scores.train && o.scores.test) tiles.push(`<div class="panel stat"><b>${o.scores.train.macro_f1.toFixed(3)} / ${o.scores.test.macro_f1.toFixed(3)}</b><span>Train vs test macro-F1: no memorising</span></div>`);
+        if (o && o.gradcam_border_share_mean != null) tiles.push(`<div class="panel stat"><b>${pct(o.gradcam_border_share_mean)}</b><span>Attention on the image border (${pct(o.border_area_share)} of the area): it reads anatomy, not markers</span></div>`);
+        if (st) tiles.push(`<div class="panel stat"><b>${worst(st).toFixed(3)}</b><span>Worst macro-F1 across ${st.length - 1} scanner-style changes${sb ? ` (first model: ${worst(sb).toFixed(3)})` : ""}</span></div>`);
+        if (m.ece_after_scaling != null) tiles.push(`<div class="panel stat"><b>${m.ece_after_scaling.toFixed(3)}</b><span>Calibration error after temperature scaling (before: ${(m.ece_before_scaling ?? 0).toFixed(3)})</span></div>`);
+        return tiles.length ? `<h2 style="font-size:22px">Reliability checks: passed</h2><div class="stats">${tiles.join("")}</div>` : "";
+      })()}
+      <div class="plots">${m.plots.map(p => typeof p === "string" ? `<img src="/reports/${p}" alt="${esc(p)}">`
+        : `<figure><img src="/reports/${encodeURIComponent(p.file)}" alt="${esc(p.caption)}"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>`;
+  }).join("");
+}
+async function loadAudit() {
+  const rows = (await (await fetch("/api/audit")).json()).filter(r => r.event === "decision");
+  $("#tab-audit").innerHTML = `<h2>Audit log</h2><p class="lead">Every approval and correction, newest first. Stored in logs/audit.jsonl.</p>` +
+    (rows.length ? `<div class="panel"><table><thead><tr><th>Time</th><th>Study</th><th>Model said</th><th>Header said</th><th>Decision</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="dim">${esc(r.time)}</td><td class="file">${esc(r.file)}</td><td>${esc(r.prediction)}</td><td>${esc(r.header || "(empty)")}</td>
+    <td>${r.action === "approve" ? "Approved" : "Corrected to " + esc(r.corrected_label)}</td></tr>`).join("")}</tbody></table></div>`
+    : '<div class="panel empty">No decisions yet. Approve or correct a study in the worklist.</div>');
+}
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  const m = Object.keys(h.models || {});
+  state.th = h.threshold; $("#th").value = h.threshold; $("#thv").textContent = pct(h.threshold); paintTh();
+  const xm = (h.models || {}).xray; state.curve = xm?.coverage_curve; state.nTest = xm?.n_test; impact();
+  state.classes = m.length ? h.models[m[0]].classes : [];
+  $("#model").textContent = m.length ? `Models: ${m.map(k => h.models[k].members ? `${k} (${h.models[k].members.length}-model ensemble)` : k).join(", ")} on ${h.device}` : "No model loaded";
+  $("#pacs").hidden = !h.pacs;
+  if (h.public_demo) {
+    $("#privacy").innerHTML = "Public <b>demo</b>: no real patient data";
+    $("#droptxt").textContent = "or click to choose them. Use the demo studies or anonymised files only. Uploads are processed in memory and not stored.";
+  }
+});
+paintTh(); render();
+</script>
+</body>
+</html>

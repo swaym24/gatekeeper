@@ -1,0 +1,416 @@
+{
+  "name": "xray",
+  "split": "test",
+  "unit": "image",
+  "n": 228,
+  "classes": [
+    "Chest",
+    "Foot",
+    "Hand",
+    "Knee",
+    "Other",
+    "Pelvis",
+    "Shoulder",
+    "Skull",
+    "Spine"
+  ],
+  "macro_f1": 0.9669745669679506,
+  "accuracy": 0.9605263157894737,
+  "ci": {
+    "macro_f1_95": [
+      0.9361156151143847,
+      0.9866177346534665
+    ],
+    "accuracy_95": [
+      0.9342105263157895,
+      0.9824561403508771
+    ],
+    "n_boot": 1000
+  },
+  "temperature": 0.7433483600616455,
+  "ece_before_scaling": 0.09257673694376359,
+  "ece_after_scaling": 0.0452031585992428,
+  "per_class": {
+    "Chest": {
+      "precision": 0.9711538461538461,
+      "recall": 0.9805825242718447,
+      "f1-score": 0.9758454106280193,
+      "support": 103.0
+    },
+    "Foot": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 16.0
+    },
+    "Hand": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 15.0
+    },
+    "Knee": {
+      "precision": 0.9333333333333333,
+      "recall": 1.0,
+      "f1-score": 0.9655172413793104,
+      "support": 14.0
+    },
+    "Other": {
+      "precision": 0.9411764705882353,
+      "recall": 0.8648648648648649,
+      "f1-score": 0.9014084507042254,
+      "support": 37.0
+    },
+    "Pelvis": {
+      "precision": 1.0,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.96,
+      "support": 13.0
+    },
+    "Shoulder": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6.0
+    },
+    "Skull": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 5.0
+    },
+    "Spine": {
+      "precision": 0.8571428571428571,
+      "recall": 0.9473684210526315,
+      "f1-score": 0.9,
+      "support": 19.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      101,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      15,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      14,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      32,
+      0,
+      0,
+      0,
+      3
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      6,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      18
+    ]
+  ],
+  "most_confused": [
+    [
+      "Other",
+      "Spine",
+      3
+    ],
+    [
+      "Chest",
+      "Other",
+      2
+    ],
+    [
+      "Other",
+      "Chest",
+      2
+    ],
+    [
+      "Pelvis",
+      "Knee",
+      1
+    ],
+    [
+      "Spine",
+      "Chest",
+      1
+    ]
+  ],
+  "reliability_bins": [
+    {
+      "bin": "0.4-0.5",
+      "n": 3,
+      "conf": 0.4452143609523773,
+      "acc": 1.0
+    },
+    {
+      "bin": "0.5-0.6",
+      "n": 5,
+      "conf": 0.565363883972168,
+      "acc": 0.4
+    },
+    {
+      "bin": "0.6-0.7",
+      "n": 8,
+      "conf": 0.6593049764633179,
+      "acc": 0.875
+    },
+    {
+      "bin": "0.7-0.8",
+      "n": 10,
+      "conf": 0.7592710852622986,
+      "acc": 0.7
+    },
+    {
+      "bin": "0.8-0.9",
+      "n": 24,
+      "conf": 0.8642253279685974,
+      "acc": 1.0
+    },
+    {
+      "bin": "0.9-1.0",
+      "n": 178,
+      "conf": 0.9761894345283508,
+      "acc": 0.9887640449438202
+    }
+  ],
+  "coverage_curve": [
+    {
+      "threshold": 0.3,
+      "coverage": 1.0,
+      "accuracy_on_accepted": 0.9605263157894737
+    },
+    {
+      "threshold": 0.35,
+      "coverage": 1.0,
+      "accuracy_on_accepted": 0.9605263157894737
+    },
+    {
+      "threshold": 0.4,
+      "coverage": 1.0,
+      "accuracy_on_accepted": 0.9605263157894737
+    },
+    {
+      "threshold": 0.45,
+      "coverage": 0.9912280701754386,
+      "accuracy_on_accepted": 0.9601769911504425
+    },
+    {
+      "threshold": 0.5,
+      "coverage": 0.9868421052631579,
+      "accuracy_on_accepted": 0.96
+    },
+    {
+      "threshold": 0.55,
+      "coverage": 0.9780701754385965,
+      "accuracy_on_accepted": 0.9641255605381166
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.9649122807017544,
+      "accuracy_on_accepted": 0.9727272727272728
+    },
+    {
+      "threshold": 0.65,
+      "coverage": 0.956140350877193,
+      "accuracy_on_accepted": 0.9724770642201835
+    },
+    {
+      "threshold": 0.7,
+      "coverage": 0.9298245614035088,
+      "accuracy_on_accepted": 0.9764150943396226
+    },
+    {
+      "threshold": 0.75,
+      "coverage": 0.9122807017543859,
+      "accuracy_on_accepted": 0.9855769230769231
+    },
+    {
+      "threshold": 0.8,
+      "coverage": 0.8859649122807017,
+      "accuracy_on_accepted": 0.9900990099009901
+    },
+    {
+      "threshold": 0.85,
+      "coverage": 0.8596491228070176,
+      "accuracy_on_accepted": 0.9897959183673469
+    },
+    {
+      "threshold": 0.9,
+      "coverage": 0.7807017543859649,
+      "accuracy_on_accepted": 0.9887640449438202
+    },
+    {
+      "threshold": 0.95,
+      "coverage": 0.6710526315789473,
+      "accuracy_on_accepted": 0.9934640522875817
+    }
+  ],
+  "abstain": {
+    "threshold": 0.7,
+    "auto_accepted": 0.9298245614035088,
+    "accuracy_on_accepted": 0.9764150943396226,
+    "sent_to_review": 16,
+    "errors_caught_by_review": 4,
+    "errors_total": 9
+  },
+  "header_audit": {
+    "unit": "image",
+    "n": 228,
+    "header_filled": 0.0,
+    "header_wrong_vs_truth": null,
+    "flagged_header_vs_model_mismatch": 0
+  },
+  "worst_failures": [
+    {
+      "unit": "data/processed/xray/images/4d0bc63cb8a2c7c2.png",
+      "image": "data/processed/xray/images/4d0bc63cb8a2c7c2.png",
+      "truth": "Other",
+      "pred": "Chest",
+      "confidence": 0.9755903482437134,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/d6a32816915619d2.png",
+      "image": "data/processed/xray/images/d6a32816915619d2.png",
+      "truth": "Chest",
+      "pred": "Other",
+      "confidence": 0.9092726707458496,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/0cf52d4993ef8b9a.png",
+      "image": "data/processed/xray/images/0cf52d4993ef8b9a.png",
+      "truth": "Other",
+      "pred": "Spine",
+      "confidence": 0.7540718913078308,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/27b52c383992deef.png",
+      "image": "data/processed/xray/images/27b52c383992deef.png",
+      "truth": "Other",
+      "pred": "Spine",
+      "confidence": 0.7307778000831604,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/1403ee9e009f8870.png",
+      "image": "data/processed/xray/images/1403ee9e009f8870.png",
+      "truth": "Chest",
+      "pred": "Other",
+      "confidence": 0.7051571011543274,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/0e2a91d7935893a0.png",
+      "image": "data/processed/xray/images/0e2a91d7935893a0.png",
+      "truth": "Other",
+      "pred": "Chest",
+      "confidence": 0.6507625579833984,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/b83c95d4ec15be46.png",
+      "image": "data/processed/xray/images/b83c95d4ec15be46.png",
+      "truth": "Other",
+      "pred": "Spine",
+      "confidence": 0.5943554043769836,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/e979687ff75b76ea.png",
+      "image": "data/processed/xray/images/e979687ff75b76ea.png",
+      "truth": "Pelvis",
+      "pred": "Knee",
+      "confidence": 0.5712029933929443,
+      "header": null
+    },
+    {
+      "unit": "data/processed/xray/images/cae39123cda59819.png",
+      "image": "data/processed/xray/images/cae39123cda59819.png",
+      "truth": "Spine",
+      "pred": "Chest",
+      "confidence": 0.5240236520767212,
+      "header": null
+    }
+  ]
+}
